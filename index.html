@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7655d9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<title>Expiry Buddy</title>
+<style>
+:root{--p:#7655d9;--ink:#292344;--muted:#746e86;--bg:#f6f3ff;--card:#fff;--pink:#ffdfef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{padding:25px 20px 22px;background:linear-gradient(135deg,#7655d9,#a78bfa 65%,#f2a6d2);color:white;border-radius:0 0 28px 28px}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.93}
+main{max-width:760px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-4px}
+.stat,.panel{background:var(--card);border-radius:18px;padding:15px;box-shadow:0 5px 18px #44307712}
+.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:8px;overflow:auto;margin:18px 0 14px}
+nav button{border:0;border-radius:22px;padding:10px 15px;background:#e9e2ff;color:#59439c;font-weight:650;white-space:nowrap}
+nav button.active{background:var(--p);color:white}
+.panel{margin:12px 0}.panel h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #e2dced;border-radius:12px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{width:100%;border:0;border-radius:13px;background:var(--p);color:white;padding:13px;font-weight:700;margin-top:13px;font-size:15px}
+.item{border:1px solid #eee9f7;border-radius:14px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.item small{display:block;color:var(--muted);margin-top:4px}.tag{font-size:11px;border-radius:20px;padding:5px 8px;background:#eee8ff;color:#6045ad;white-space:nowrap}
+.danger{background:#ffe7e9;color:#a92d42}.empty{color:var(--muted);font-size:14px;padding:8px 0}
+.hidden{display:none}.muted{color:var(--muted);font-size:12px}
+.del{border:0;background:#fff0f1;color:#b43b4c;border-radius:9px;padding:7px 9px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>✨ Expiry Buddy</h1><p>Keep track of what matters, before it expires.</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><b id="total">0</b><span>Tracked items</span></div>
+ <div class="stat"><b id="soon">0</b><span>Expiring soon</span></div>
+ <div class="stat"><b id="remcount">0</b><span>Reminders</span></div>
+</section>
+<nav>
+ <button class="active" data-tab="expiry">Expiry tracker</button>
+ <button data-tab="belongings">Belongings</button>
+ <button data-tab="reminders">Important reminders</button>
+</nav>
+<section id="expiry" class="tab">
+ <div class="panel">
+  <h2>➕ Add an item</h2>
+  <label>Item name</label><input id="ename" placeholder="e.g. Milk, biscuits, medicine">
+  <div class="row"><div><label>Expiry date</label><input id="edate" type="date"></div><div><label>Remind me before</label><input id="lead" type="number" min="0" value="7"></div></div>
+  <label>Reminder unit</label><select id="unit"><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select>
+  <label>Photo (optional)</label><input id="ephoto" type="file" accept="image/*">
+  <button class="primary" onclick="addExpiry()">Save expiry item</button>
+ </div>
+ <div class="panel"><h2>📦 Your expiry list</h2><div id="expiryList" class="empty">No items yet. Add your first item above.</div></div>
+</section>
+<section id="belongings" class="tab hidden">
+ <div class="panel"><h2>🗂️ Organise your belongings</h2>
+ <label>Item / belonging</label><input id="bname" placeholder="e.g. School documents">
+ <div class="row"><div><label>Category</label><select id="bcat"><option>Documents</option><option>Electronics</option><option>Clothing</option><option>School</option><option>Other</option></select></div><div><label>Where kept</label><input id="bwhere" placeholder="e.g. Top drawer"></div></div>
+ <label>Notes</label><textarea id="bnotes" placeholder="Any useful details..."></textarea>
+ <button class="primary" onclick="addBelonging()">Save belonging</button></div>
+ <div class="panel"><h2>My belongings</h2><div id="belongList" class="empty">Nothing saved yet.</div></div>
+</section>
+<section id="reminders" class="tab hidden">
+ <div class="panel"><h2>🔔 Important reminders</h2>
+ <label>Reminder title</label><input id="rname" placeholder="e.g. Project submission">
+ <div class="row"><div><label>Date</label><input id="rdate" type="date"></div><div><label>Time</label><input id="rtime" type="time"></div></div>
+ <button class="primary" onclick="addReminder()">Save reminder</button></div>
+ <div class="panel"><h2>Upcoming reminders</h2><div id="remList" class="empty">No reminders yet.</div></div>
+</section>
+<footer>Your information is saved in this browser on this device. This single-file edition does not send reliable alerts while closed.</footer>
+</main>
+<script>
+const get=(k)=>JSON.parse(localStorage.getItem(k)||'[]'), put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let expiries=get('eb_exp'), belongings=get('eb_bel'), reminders=get('eb_rem');
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function daysLeft(d){return Math.ceil((new Date(d+'T00:00:00')-new Date(new Date().toDateString()))/86400000)}
+function render(){
+ document.getElementById('total').textContent=expiries.length;
+ document.getElementById('soon').textContent=expiries.filter(x=>daysLeft(x.date)<=7&&daysLeft(x.date)>=0).length;
+ document.getElementById('remcount').textContent=reminders.length;
+ document.getElementById('expiryList').innerHTML=expiries.length?expiries.map((x,i)=>`<div class="item"><div><b>${safe(x.name)}</b><small>Expires: ${safe(x.date)} · ${daysLeft(x.date)<0?'Expired':daysLeft(x.date)+' days left'}</small>${x.photo?`<small>Photo attached</small>`:''}</div><span class="tag ${daysLeft(x.date)<=7?'danger':''}">${daysLeft(x.date)<0?'Expired':daysLeft(x.date)<=7?'Soon':'On track'}</span><button class="del" onclick="removeItem('eb_exp',${i})">Delete</button></div>`).join(''):'<div class="empty">No items yet. Add your first item above.</div>';
+ document.getElementById('belongList').innerHTML=belongings.length?belongings.map((x,i)=>`<div class="item"><div><b>${safe(x.name)}</b><small>${safe(x.cat)} · ${safe(x.where||'Location not set')}</small><small>${safe(x.notes||'')}</small></div><button class="del" onclick="removeItem('eb_bel',${i})">Delete</button></div>`).join(''):'<div class="empty">Nothing saved yet.</div>';
+ document.getElementById('remList').innerHTML=reminders.length?reminders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map((x,i)=>`<div class="item"><div><b>${safe(x.name)}</b><small>${safe(x.date)} ${safe(x.time||'')}</small></div><button class="del" onclick="removeItem('eb_rem',${i})">Delete</button></div>`).join(''):'<div class="empty">No reminders yet.</div>';
+}
+function addExpiry(){let name=ename.value.trim(),date=edate.value;if(!name||!date){alert('Please enter an item name and expiry date.');return}let leadN=+lead.value||0,unitN=unit.value;let photo=ephoto.files[0];let save=(p)=>{expiries.push({name,date,lead:leadN,unit:unitN,photo:p||''});put('eb_exp',expiries);ename.value='';edate.value='';ephoto.value='';render()};if(photo){let r=new FileReader();r.onload=()=>save(r.result);r.readAsDataURL(photo)}else save('')}
+function addBelonging(){let name=bname.value.trim();if(!name){alert('Please enter a name.');return}belongings.push({name,cat:bcat.value,where:bwhere.value,notes:bnotes.value});put('eb_bel',belongings);bname.value='';bwhere.value='';bnotes.value='';render()}
+function addReminder(){let name=rname.value.trim(),date=rdate.value;if(!name||!date){alert('Please enter a title and date.');return}reminders.push({name,date,time:rtime.value});put('eb_rem',reminders);rname.value='';rdate.value='';rtime.value='';render()}
+function removeItem(k,i){let arr=get(k);arr.splice(i,1);put(k,arr);expiries=get('eb_exp');belongings=get('eb_bel');reminders=get('eb_rem');render()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden')}));
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body></html>
